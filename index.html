@@ -213,6 +213,9 @@ svg [fill="#2887ec"]{fill:#177e71}
 svg [fill="#fc6940"]{fill:#b16b39}
 svg [fill="#1758b1"]{fill:#105d56}
 svg [fill="#bd371e"]{fill:#975129}
+.desk .sheet p{line-height:1.45}
+@media(max-width:760px){.hud{gap:4px}.desk .sheet p{font-size:14px}.station .note{padding-inline:8px}}
+@media(max-width:355px){.desk .sheet p{font-size:13px}.station .note{font-size:13px}}
 </style>
 <div id="world"></div><main id="app"></main><div id="dialog"></div>
 <script>/*
@@ -2556,8 +2559,8 @@ const art=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 370" class="
 <path fill="#ffb126" d="M83 194l6 16 16 6-16 6-6 16-6-16-16-6 16-6zM479 237l7 19 19 7-19 7-7 19-7-19-19-7 19-7zM389 24l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/>
 </svg>
 `,app=document.getElementById('app'),dialog=document.getElementById('dialog')
-const teacher=location.hash==='#teacher'||new URLSearchParams(location.search).has('teacher'),playURL=new URL(location.pathname,location.origin).href
-const nameCo='熊猫快餐海外设备公司',answers=[[0,0,0],[1,0,1],[1,0,0]],id=['居民企业','非居民企业'],scope=['纳入','未纳入'],titles=['境内管理','管理机构迁出','境内机构接管设备']
+const teacher=location.hash==='#teacher'||new URLSearchParams(location.search).has('teacher'),playURL=location.protocol==='file:'?'https://hurui0238-maker.github.io/panda-tax-classroom-874535/':new URL(location.pathname,location.origin).href
+const nameCo='熊猫快餐海外设备公司',answers=[[0,0,0],[1,0,1],[1,0,0]],id=['居民企业','非居民企业'],scope=['纳入','未纳入'],titles=['管理机构在成都','管理机构迁出','境内机构接管设备']
 
 function svg(w,h,g){return '<svg viewBox="0 0 '+w+' '+h+'" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#172e4b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+g+'</svg>'}
 const city=Array.from({length:39},(_,i)=>{let h=25+(i*43)%122;return '<g transform="translate('+i*32+' '+(183-h)+')"><path fill="'+['#76bade','#59a1cd','#8ccceb'][i%3]+'" d="M0 0h31v'+h+'H0z"/><path stroke="#e3f8ff" stroke-dasharray="4 6" stroke-width="4" d="M9 6v'+(h-9)+'M22 6v'+(h-9)+'"/></g>'}).join('')
@@ -2578,8 +2581,10 @@ let trip=0,i=0,v=[],started=0,ended=0,errors=0,miss=[],picked='',seen=[],drag=nu
 function time(){let n=Math.max(0,Math.floor(((ended||Date.now())-started)/1000));return [Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')}
 function tick(){let t=document.getElementById('timer');if(t)t.textContent=time()}
 setInterval(tick,500)
-function header(){let play=['desk','map','secret'].includes(mode)
-return '<header><div class="tools">'+(screen==='intro'?'<span></span>':play?'<div class="hud">'+(i?'第'+(i===1?'一':'二')+'关 <i class="lit"></i><i class="'+(i===2?'lit':'')+'"></i>':'教师示范')+'</div>':btn('熊猫快餐','welcome()','hud'))+(play&&i&&!teacher?'<div class="hud" id="timer">'+time()+'</div>':'')+'</div><div class="tools">'+(mode==='desk'?btn('？','help()','tool'):'')+'<button class="tool" aria-label="切换声音" onclick="muted=!muted;this.innerHTML=soundIcon(!muted);sound(\'tap\')">'+soundIcon(!muted)+'</button>'+(play?btn('↻','restart()','tool'):'')+'</div></header>'}
+let demo=false
+function stageName(){return '第'+'一二三'[i]+'关'}
+function header(){let play=['desk','map'].includes(mode)
+return '<header><div class="tools">'+(screen==='intro'?'<span></span>':play?'<div class="hud">'+(demo?'教师示范':stageName()+' '+answers.map((_,k)=>'<i class="'+(k<=i?'lit':'')+'"></i>').join(''))+'</div>':btn('熊猫快餐','welcome()','hud'))+(play&&!teacher?'<div class="hud" id="timer">'+time()+'</div>':'')+'</div><div class="tools">'+(mode==='desk'?btn('？','help()','tool'):'')+'<button class="tool" aria-label="切换声音" onclick="muted=!muted;this.innerHTML=soundIcon(!muted);sound(\'tap\')">'+soundIcon(!muted)+'</button>'+(play?btn('↻','restart()','tool'):'')+'</div></header>'}
 function set(html,screen,keep=false){document.querySelectorAll('.sprinkle').forEach(x=>x.remove());app.inert=false;let y=keep?scrollY:0;mode=screen;dialog.innerHTML='';app.innerHTML=(screen==='intro'||screen==='desk'?'<div class="awning"></div>':'')+header()+html+'<div></div>';window.scrollTo(0,y)}
 function say(text,problem=false){return '<div class="dialogue">'+art+'<div id="talk" aria-live="polite" class="speech'+(problem?' warning':'')+'">'+text+'</div></div>'}
 function popup(html){dialog.innerHTML='<div role="dialog" aria-modal="true" class="window">'+html+'</div>';app.inert=true;dialog.querySelector('button')?.focus({preventScroll:true})}
@@ -2587,31 +2592,25 @@ function closePop(){dialog.innerHTML='';app.inert=false}
 function restart(){popup('<h2>重新开局？</h2><p>这局的进度会清空。</p>'+btn('继续玩','closePop()','cool')+btn('重新开始','closePop();welcome()'))}
 function help(){popup('<h2>熊猫的小提示</h2><p>把印章拖到档案上，换错了还能重盖。</p><p>把单据拖进票夹。点一下单据能看详情，再点票夹就能移动。</p><p>按铃提交，答错可以重试。</p>'+btn('继续玩','closePop()'))}
 function welcome(){locked=false;picked='';set('<div class="center intro arrive"><div class="logo">熊猫快餐</div><h1>全球税籍推演台</h1>'+art+'<div class="welcome"><p>'+nameCo+'</p><small>本案新增的虚构独立企业</small>'+btn(teacher?'打开企业档案':'开始挑战','begin()')+(teacher?btn('发起全班挑战','invite()','cool'):'')+'</div></div>','intro')}
-function begin(){errors=0;started=Date.now();ended=0;sound('move');round(teacher?0:1)}
-function round(n){i=n;v=n?[...answers[n-1]]:[-1,-1,-1];seen=[!!n,!!n];miss=[];picked='';locked=false;last=null;if(i===1)moveHQ();else if(i===2)secret();else desk()}
+function begin(){errors=0;started=Date.now();ended=0;sound('move');round(0,teacher)}
+function round(n,isDemo=false){
+  i=n
+  demo=isDemo
+  v=n===1?[...answers[0]]:[-1,-1,-1]
+  seen=[n>0,n>0]
+  miss=[]
+  picked=''
+  locked=false
+  last=null
+  if(i===1)moveHQ()
+  else desk()
+}
 function moveHQ(){set('<div class="mission arrive"><h1>管理机构迁出</h1>'+say('把实际管理机构搬到境外！')+'<div class="ocean"><div class="isle" id="china">'+isle(0)+'<button class="hq drag" data-piece="hq" aria-label="实际管理机构">'+building+'<b>实际管理机构</b></button><strong>中国成都</strong></div>'+svg(160,64,'<path d="M4 47Q75 -12 150 42" stroke-dasharray="5 9" stroke-width="5"/><path fill="#ffb625" d="M129 43l20-19 7 25z"/>').replace('<svg ','<svg class="road" ')+'<div class="isle" data-target="abroad" tabindex="0" role="button" aria-label="境外地块">'+isle(1)+'<div class="target">放这里</div><strong>境外</strong></div></div><div class="tip" id="hint">拖动大楼，完成搬迁</div></div>','map')}
 function land(){locked=true;const flight=++trip;picked='';let h=document.querySelector('.hq'),zone=document.querySelector('.target');let a=h.getBoundingClientRect();zone.replaceWith(h);let b=h.getBoundingClientRect();h.animate?.([{transform:'translateX('+(a.left-b.left)+'px)'},{transform:'translate(-26%,-40%) rotate(8deg)'},{transform:'translate(0)'}],{duration:450});sound('move');document.getElementById('hint').textContent='搬迁完成！境内已无机构、场所。';setTimeout(()=>{if(mode==='map'&&locked&&trip===flight){locked=false;desk()}},1050)}
-function secret(){set('<div class="mission arrive"><h1>境内机构接管设备</h1>'+say('境内新设售后中心。谁在管出租设备？')+'<div class="letter"><h2>设备交接记录</h2><p>乙单　厨房设备租金 80 万元</p><div class="scratch"><div class="revealed">境内售后服务中心<br>负责管理和控制出租设备</div><canvas width="600" height="180" aria-label="刮开交接记录"></canvas></div><p>境外总部管理甲单专利，与中心无实际联系。</p></div><div id="unseal">'+btn('直接翻开记录','uncover()','fallback')+'</div></div>','secret')
-let c=document.querySelector('canvas'),ctx=c.getContext('2d'),g=ctx.createLinearGradient(0,0,50,170);g.addColorStop(0,'#89a3c4');g.addColorStop(.48,'#e4f0fe');g.addColorStop(1,'#87a4c6');ctx.fillStyle=g;ctx.fillRect(0,0,600,180);ctx.strokeStyle='#ffffff64';ctx.lineWidth=4
-for(let x=-200;x<600;x+=22){ctx.beginPath();ctx.moveTo(x,180);ctx.lineTo(x+180,0);ctx.stroke()}
-ctx.textAlign='center';ctx.fillStyle='#153361';ctx.font='bold 40px Microsoft YaHei,sans-serif';ctx.fillText('用手指刮开',300,104);ctx.globalCompositeOperation='destination-out';ctx.lineWidth=80;ctx.lineCap='round'
-let down=false,prev,spots=new Set()
-function rub(e){if(!down)return;let r=c.getBoundingClientRect(),x=(e.clientX-r.left)*600/r.width,y=(e.clientY-r.top)*180/r.height;ctx.beginPath();ctx.moveTo(...(prev||[x+.1,y]));ctx.lineTo(x,y);ctx.stroke();if(prev){for(let j=1;j<=10;j++){let a=prev[0]+(x-prev[0])*j/10,b=prev[1]+(y-prev[1])*j/10;if(a>0&&a<600&&b>0&&b<180)spots.add(Math.floor(a/50)+12*Math.floor(b/60))}}prev=[x,y];if(x>0&&x<600&&y>0&&y<180)spots.add(Math.floor(x/50)+12*Math.floor(y/60));}
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;prev=null;rub(e)};c.onpointermove=rub
-// Keep the touch target attached until the finger lifts so the next tap is delivered.
-c.onpointerup=()=>{down=false;if(spots.size>=7)setTimeout(()=>{if(c.isConnected)uncover()},0)}
-c.onpointercancel=()=>{down=false}}
-function uncover(){
-  const cover=document.querySelector('canvas')
-  if(cover)cover.hidden=true
-  sound('paper')
-  const unseal=document.getElementById('unseal')
-  unseal.innerHTML=btn('去复核','desk()')
-} 
-// Preserve quick taps on action buttons immediately after a drag or scratch.
+
 let actionTouch
 app.addEventListener('touchstart',event=>{
-  const button=event.target.closest('.bell,#unseal button')
+  const button=event.target.closest('.bell')
   const finger=event.changedTouches[0]
   actionTouch=button&&event.touches.length===1
     ? {button,id:finger.identifier,x:finger.clientX,y:finger.clientY}
@@ -2628,15 +2627,15 @@ app.addEventListener('touchend',event=>{
   event.preventDefault()
   start.button.click()
 },{passive:false})
-function details(){popup('<h2>'+(i===2?'设备交接记录':i?'变更通知':'企业档案')+'</h2><p>'+nameCo+'</p><p>注册地　开曼群岛</p><p>'+['成都的实际管理机构全面管理和控制企业的生产经营、人员、账务和财产。','实际管理机构迁往境外，中国境内没有机构、场所。','实际管理机构仍在境外。境内售后服务中心管理和控制乙单对应的设备，甲单专利与中心无实际联系。'][i]+'</p>'+btn('收起','closePop()'))}
+function details(){popup('<h2>'+(i===2?'设备管理情况':i?'变更通知':'企业档案')+'</h2><p>'+nameCo+'</p><p>注册地　开曼群岛</p><p>'+['成都的实际管理机构全面管理和控制企业的生产经营、人员、账务和财产。','实际管理机构迁往境外，中国境内没有机构、场所。','实际管理机构仍在境外。中国境内新设海外设备售后服务中心，管理和控制乙单对应的出租设备。甲单专利由境外总部管理，与该中心无实际联系。'][i]+'</p>'+btn('收起','closePop()'))}
 
 const fee=['专利使用费','设备租金'],payer=['境内加盟店','美国快餐店'],source=['境内所得','境外所得']
 function slip(j){return '<button data-piece="t'+j+'" class="ticket drag'+(last===j+1?' dealt':'')+(miss.includes(j+1)?' miss':'')+'"><span class="cap"><i>'+('甲乙'[j])+'</i>'+fee[j]+'</span><small>'+payer[j]+'支付</small><span class="money">'+(j?80:20)+'万元<em>'+(seen[j]?source[j]:'揭晓来源')+'</em></span></button>'}
 function tray(k){let content=[0,1].filter(j=>v[j+1]===k).map(slip).join('');return '<div class="tray" tabindex="0" role="group" data-target="bin'+k+'" data-bin="'+k+'" aria-label="'+scope[k]+'票夹">'+(content||'<div class="empty">拖到这里</div>')+'<div class="cover">'+scope[k]+'</div></div>'}
-function clue(k){if(k===0)return i===2?'接管设备，等于迁回实际管理机构吗？':'核对注册地和实际管理机构所在地。';if(k===1)return '甲单由哪家加盟店负担并支付？';return ['居民企业的征税范围包括境外所得吗？','境内还有机构、场所吗？再看乙单来源。','请查看交接记录，找出负责管理和控制这台出租设备的机构。'][i]}
-function guide(){if(miss.length)return clue(miss[0]);if(v[0]===-1)return '把合适的印章拖到企业档案上！';if(!seen.every(Boolean))return '点开甲、乙单据，揭晓所得来源。';if(v.includes(-1))return '把两张单据拖进下方票夹。';if(last!==null)return '还能换章、移票。完成后按铃！';return i===1?'拖印章盖到档案，拖单据换票夹。':'沿用上轮结果。哪些单据要换票夹？'}
+function clue(k){if(k===0)return i===2?'实际管理机构现在在哪里？':'核对注册地和实际管理机构所在地。';if(k===1)return '甲单由哪家加盟店负担并支付？';return ['居民企业的征税范围包括境外所得吗？','境内还有机构、场所吗？再看乙单来源。','乙单的设备由谁管理和控制？'][i]}
+function guide(){if(miss.length)return clue(miss[0]);if(v[0]===-1)return i===2?'设备已交接，请重新盖章！':'管理机构在成都，请盖章！';if(!seen.every(Boolean))return '点开'+(!seen[0]&&!seen[1]?'甲、乙':seen[0]?'乙':'甲')+'单，揭晓所得来源。';if(v.includes(-1))return '把两张单据拖进下方票夹。';if(last!==null)return '还能换章、移票。完成后按铃！';return i===1?'沿用上关结果，重新盖章、移动单据。':'核对印章和单据，完成后按铃！'}
 function desk(){let old=mode==='desk',s=v[0],pending=s<0?'':[0,1].filter(j=>v[j+1]===-1).map(slip).join('')
-set('<div class="desk '+(old?'':'arrive')+'">'+say(guide(),!!miss.length)+'<div class="board"><div class="side"><div tabindex="0" role="group" data-target="sheet" class="sheet'+(miss.includes(0)?' miss':'')+'"><h3>'+nameCo+'</h3><span class="meta">注册地　开曼群岛</span><p>'+['成都机构全面管理和控制经营、人员、账务和财产。','实际管理机构迁至境外。<br>境内无机构、场所。','实际管理机构仍在境外，境内新设售后服务中心。'][i]+'</p><div class="identity">企业身份 <div class="imprint '+(s<0?'blank':s?'red':'')+(last===0?' thump':'')+'">'+(s<0?'盖章处':id[s])+'</div></div></div><div class="inkstand">'+stamp(0)+stamp(1)+'</div></div><div class="files"><div class="range">中国企业所得税征税范围</div><div class="port">'+(s<0?'<div class="unfiled"><div class="note">盖章后领取两张单据</div></div>':pending?'<div class="unfiled">'+pending+'</div>':'')+tray(0)+tray(1)+'</div></div></div><div class="station">'+btn(i===2?'查看交接记录':i?'查看变更通知':'查看企业档案','details()','note')+'<button class="bell" onclick="check()">'+bell+'<span>按铃交卷</span></button></div></div>','desk',old);last=null}
+set('<div class="desk '+(old?'':'arrive')+'">'+say(guide(),!!miss.length)+'<div class="board"><div class="side"><div tabindex="0" role="group" data-target="sheet" class="sheet'+(miss.includes(0)?' miss':'')+'"><h3>'+nameCo+'</h3><span class="meta">注册地　开曼群岛</span><p>'+['实际管理机构在成都，全面管理和控制企业的生产经营、人员、账务和财产。','实际管理机构迁至境外。<br>境内无机构、场所。','实际管理机构仍在境外。中国境内新设海外设备售后服务中心，负责管理和控制乙单的出租设备。甲单专利由境外总部管理，与该中心无实际联系。'][i]+'</p><div class="identity">企业身份 <div class="imprint '+(s<0?'blank':s?'red':'')+(last===0?' thump':'')+'">'+(s<0?'盖章处':id[s])+'</div></div></div><div class="inkstand">'+stamp(0)+stamp(1)+'</div></div><div class="files"><div class="range">中国企业所得税征税范围</div><div class="port">'+(s<0?'<div class="unfiled"><div class="note">盖章后领取两张单据</div></div>':pending?'<div class="unfiled">'+pending+'</div>':'')+tray(0)+tray(1)+'</div></div></div><div class="station">'+btn(i===2?'查看设备管理情况':i?'查看变更通知':'查看企业档案','details()','note')+'<button class="bell" onclick="check()">'+bell+'<span>按铃交卷</span></button></div></div>','desk',old);last=null}
 function talk(t){let p=document.querySelector('#talk')||document.querySelector('#hint');if(p)p.textContent=t}
 function openTicket(j){picked='';clearReady();popup('<h2>'+('甲乙'[j])+'单　'+fee[j]+'</h2><p>'+(j?'美国快餐店租用厨房设备，负担并支付租金 80 万元。':'中国境内加盟店使用智能厨房专利，负担并支付专利使用费 20 万元。')+'</p>'+(seen[j]?'<p><b>'+source[j]+'</b></p>'+btn('移动这张单据','closePop();selectPiece(\'t'+j+'\')')+btn('放回','closePop()','cool'):btn('揭晓来源','reveal('+j+')')))}
 function reveal(j){seen[j]=true;closePop();last=j+1;desk();sound('stamp')}
@@ -2671,13 +2670,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();clearRea
 function check(){if(locked)return;picked='';clearReady()
 if(v.includes(-1)){sound('wrong');talk(guide());return}
 miss=v.map((a,k)=>a===answers[i][k]?-1:k).filter(k=>k!==-1)
-if(miss.length){if(i)errors++;sound('wrong');desk();document.querySelector('.miss')?.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+if(miss.length){if(!teacher)errors++;sound('wrong');desk();document.querySelector('.miss')?.scrollIntoView({block:'nearest',behavior:'smooth'});return}
 locked=true;sound('ring');if(i===2)ended=Date.now();setTimeout(()=>{if(mode==='desk'&&locked){closePop();passed()}},320)}
-function passed(){let msg=['实际管理机构在成都，境内外所得均纳入。','境内无机构、场所，仅纳入境内所得。','境内中心管理和控制设备，境外租金与它有实际联系。'][i]
-set('<div class="center"><div class="result">'+art+'<div class="pass">'+(i?'第'+(i===1?'一':'二')+'关通过':'审核通过')+'</div><h1>'+id[v[0]]+'</h1><div class="row"><div>甲单　境内所得<b>'+scope[v[1]]+'</b></div><div>乙单　境外所得<b>'+scope[v[2]]+'</b></div></div><p>'+msg+'</p>'+(i?'<p class="small">甲单由境内加盟店源泉扣缴。</p>':'')+'</div><div class="actions">'+(i===0?btn('发起全班挑战','invite()')+btn('电脑演示两关','round(1)','cool'):i===1?btn('下一关','round(2)'):btn(teacher?'查看三轮复盘':'领取通关卡',teacher?'review()':'card()'))+'</div></div>','passed');sound('win');burst()}
-function card(){set('<div class="center"><div class="result arrive"><div class="pass">两关全通</div>'+art+'<h1>税务合规通关卡</h1><div class="row"><div><b>'+time()+'</b>挑战用时</div><div><b>'+errors+' 次</b>错误提交</div></div><p>熊猫快餐 · 全球税籍推演台</p></div><div class="tip">截图保存你的通关卡</div><div class="actions">'+btn('再玩一次','welcome()')+'</div></div>','card');burst()}
-function invite(){let q=qrcode(0,'M');q.addData(playURL);q.make();set('<div class="center"><h1>扫码挑战两关</h1><div class="qrcode">'+q.createSvgTag({cellSize:7,margin:28,scalable:true})+'</div><div class="actions">'+btn('电脑演示两关','round(1)','cool')+btn('查看三轮复盘','review()')+'</div></div>','qr')}
-function review(){set('<div class="recap"><h1>三轮复盘</h1><div class="cols">'+answers.map((a,j)=>'<div class="sheet"><strong>'+titles[j]+'</strong><h2>'+id[a[0]]+'</h2><div>甲单　境内所得　纳入</div><div class="focus">乙单　'+scope[a[2]]+'</div><p>'+['实际管理机构在境内。','境内无机构、场所。','租金与境内机构有实际联系。'][j]+'</p></div>').join('')+'</div>'+say('乙单一直是境外所得，为什么第二轮未纳入，第三轮又纳入？')+'<div class="actions">'+btn('返回二维码','invite()','cool')+btn('重新演示','welcome()')+'</div></div>','recap')}
+function passed(){let msg=['实际管理机构在成都，境内外所得均纳入。','境内无机构、场所，甲单为境内所得，乙单为境外所得，仅纳入甲单。','甲单是境内所得。乙单虽为境外所得，但出租设备由境内售后服务中心管理和控制，租金与该中心有实际联系，两单均纳入。'][i]
+set('<div class="center"><div class="result">'+art+'<div class="pass">'+(demo?'审核通过':stageName()+'通过')+'</div><h1>'+id[v[0]]+'</h1><div class="row"><div>甲单　境内所得<b>'+scope[v[1]]+'</b></div><div>乙单　境外所得<b>'+scope[v[2]]+'</b></div></div><p>'+msg+'</p>'+(i>0?'<p class="small">甲单由境内加盟店源泉扣缴。</p>':'')+'</div><div class="actions">'+(demo?btn('发起全班挑战','invite()')+btn('电脑演示三关','round(0)','cool'):i<2?btn('下一关','round('+(i+1)+')'):btn(teacher?'查看三关复盘':'领取通关卡',teacher?'review()':'card()'))+'</div></div>','passed');sound('win');burst()}
+function card(){set('<div class="center"><div class="result arrive"><div class="pass">三关全通</div>'+art+'<h1>税务合规通关卡</h1><div class="row"><div><b>'+time()+'</b>挑战用时</div><div><b>'+errors+' 次</b>错误提交</div></div><p>熊猫快餐 · 全球税籍推演台</p></div><div class="tip">截图保存你的通关卡</div><div class="actions">'+btn('再玩一次','welcome()')+'</div></div>','card');burst()}
+function invite(){let q=qrcode(0,'M');q.addData(playURL);q.make();set('<div class="center"><h1>扫码挑战三关</h1><div class="qrcode">'+q.createSvgTag({cellSize:7,margin:28,scalable:true})+'</div><div class="actions">'+btn('电脑演示三关','round(0)','cool')+btn('查看三关复盘','review()')+'</div></div>','qr')}
+function review(){set('<div class="recap"><h1>三关复盘</h1><div class="cols">'+answers.map((a,j)=>'<div class="sheet"><strong>'+titles[j]+'</strong><h2>'+id[a[0]]+'</h2><div>甲单　境内所得　纳入</div><div class="focus">乙单　'+scope[a[2]]+'</div><p>'+['实际管理机构在成都。','境内无机构、场所。','租金与境内机构有实际联系。'][j]+'</p></div>').join('')+'</div>'+say('乙单一直是境外所得，为什么第二关未纳入，第三关又纳入？')+'<div class="actions">'+btn('返回二维码','invite()','cool')+btn('重新演示','welcome()')+'</div></div>','recap')}
 window.addEventListener('hashchange',()=>location.reload());welcome()
 
 </script></html>
